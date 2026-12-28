@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,421 +13,434 @@
 </head>
 <body>
 
-    <div class="app-shell">
+<div class="app-shell">
 
-        <!-- SIDEBAR -->
-        <aside class="sidebar">
-            <a href="#" class="brand" data-view="dashboard">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <a href="#" class="brand" data-view="dashboard">
+            <span class="brand-icon">Q</span>
+            <span>quizly<span class="brand-dot">.</span></span>
+        </a>
+
+        <div class="sidebar-label">MENU</div>
+
+        <nav class="navigation">
+            <button class="nav-item active" data-view="dashboard">
+                <span class="nav-icon">⌂</span>
+                <span>Dashboard</span>
+            </button>
+
+            <button class="nav-item" data-view="create">
+                <span class="nav-icon">＋</span>
+                <span>Create Quiz</span>
+            </button>
+
+            <button class="nav-item" data-view="activity">
+                <span class="nav-icon">◷</span>
+                <span>My Activity</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-note">
+                <span class="note-icon">✦</span>
+                <h3>Keep learning.</h3>
+                <p>Every question is a new opportunity to grow.</p>
+            </div>
+            <p class="sidebar-version">QUIZLY · AI QUIZ GENERATOR</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div class="mobile-brand">
                 <span class="brand-icon">Q</span>
                 <span>quizly<span class="brand-dot">.</span></span>
-            </a>
-
-            <div class="sidebar-label">MENU</div>
-
-            <nav class="navigation">
-                <button class="nav-item active" data-view="dashboard">
-                    <span class="nav-icon">⌂</span>
-                    <span>Dashboard</span>
-                </button>
-
-                <button class="nav-item" data-view="create">
-                    <span class="nav-icon">＋</span>
-                    <span>Create Quiz</span>
-                </button>
-
-                <button class="nav-item" data-view="activity">
-                    <span class="nav-icon">◷</span>
-                    <span>My Activity</span>
-                </button>
-            </nav>
-
-            <div class="sidebar-bottom">
-                <div class="sidebar-note">
-                    <span class="note-icon">✦</span>
-                    <h3>Keep learning.</h3>
-                    <p>Every question is a new opportunity to grow.</p>
-                </div>
-                <p class="sidebar-version">QUIZLY · AI QUIZ GENERATOR</p>
             </div>
-        </aside>
 
-        <!-- MAIN CONTENT -->
-        <main class="main-content">
+            <div class="topbar-right">
+                <span class="ai-status">
+                    <span class="status-dot"></span>
+                    <span id="engine-status-text">AI ENGINE READY</span>
+                </span>
+                <div class="profile-avatar">Q</div>
+            </div>
+        </header>
 
-            <!-- TOP BAR -->
-            <header class="topbar">
-                <div class="mobile-brand">
-                    <span class="brand-icon">Q</span>
-                    <span>quizly<span class="brand-dot">.</span></span>
-                </div>
+        <!-- DASHBOARD -->
+        <section class="view active" id="dashboard-view">
 
-                <div class="topbar-right">
-                    <span class="ai-status">
-                        <span class="status-dot"></span>
-                        AI ENGINE READY
-                    </span>
-                    <div class="profile-avatar">Q</div>
-                </div>
-            </header>
-
-            <!-- DASHBOARD -->
-            <section class="view active" id="dashboard-view">
-
-                <div class="welcome-section">
-                    <div>
-                        <p class="eyebrow">YOUR LEARNING SPACE</p>
-                        <h1>Learn something<br><span>new today.</span></h1>
-                        <p class="welcome-description">
-                            Turn any topic into an interactive AI-powered quiz.
-                        </p>
-                        <button class="primary-button" data-view="create">
-                            Create a quiz <span>→</span>
-                        </button>
-                    </div>
-
-                    <div class="welcome-art">
-                        <div class="art-circle circle-one"></div>
-                        <div class="art-circle circle-two"></div>
-                        <div class="art-card">
-                            <span class="art-sparkle">✦</span>
-                            <span class="art-number">01</span>
-                            <div class="art-line"></div>
-                            <div class="art-line short"></div>
-                            <div class="art-answer">
-                                <span>✓</span> Keep exploring
-                            </div>
-                        </div>
-                        <span class="art-floating">?</span>
-                    </div>
-                </div>
-
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">YOUR PROGRESS</p>
-                        <h2>Learning overview</h2>
-                    </div>
-                </div>
-
-                <div class="stats-grid">
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon green-icon">▤</span>
-                            <span class="stat-caption">ALL TIME</span>
-                        </div>
-                        <h3 id="total-quizzes">0</h3>
-                        <p>Quizzes completed</p>
-                    </article>
-
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon gold-icon">★</span>
-                            <span class="stat-caption">AVERAGE</span>
-                        </div>
-                        <h3 id="average-score">0%</h3>
-                        <p>Average score</p>
-                    </article>
-
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon blue-icon">✓</span>
-                            <span class="stat-caption">CORRECT</span>
-                        </div>
-                        <h3 id="total-correct">0</h3>
-                        <p>Correct answers</p>
-                    </article>
-                </div>
-
-                <div class="section-heading recent-heading">
-                    <div>
-                        <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
-                        <h2>Recent quizzes</h2>
-                    </div>
-                    <button class="text-button" data-view="activity">
-                        View all →
+            <div class="welcome-section">
+                <div>
+                    <p class="eyebrow">YOUR LEARNING SPACE</p>
+                    <h1>Learn something<br><span>new today.</span></h1>
+                    <p class="welcome-description">
+                        Turn any topic into an interactive AI-powered quiz.
+                    </p>
+                    <button class="primary-button" data-view="create">
+                        Create a quiz <span>→</span>
                     </button>
                 </div>
 
-                <div id="dashboard-history" class="history-list">
-                    <div class="empty-state">
-                        <span class="empty-icon">✦</span>
-                        <h3>Your learning journey starts here.</h3>
-                        <p>Create your first quiz and your activity will appear here.</p>
-                        <button class="secondary-button" data-view="create">
-                            Create your first quiz
-                        </button>
+                <div class="welcome-art">
+                    <div class="art-circle circle-one"></div>
+                    <div class="art-circle circle-two"></div>
+                    <div class="art-card">
+                        <span class="art-sparkle">✦</span>
+                        <span class="art-number">01</span>
+                        <div class="art-line"></div>
+                        <div class="art-line short"></div>
+                        <div class="art-answer">
+                            <span>✓</span> Keep exploring
+                        </div>
                     </div>
+                    <span class="art-floating">?</span>
                 </div>
+            </div>
 
-            </section>
-
-            <!-- CREATE QUIZ -->
-            <section class="view" id="create-view">
-
-                <div class="page-heading">
-                    <p class="eyebrow">AI QUIZ BUILDER</p>
-                    <h1>Create your <span>next challenge.</span></h1>
-                    <p>Choose your preferences. Let AI create the questions for you.</p>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR PROGRESS</p>
+                    <h2>Learning overview</h2>
                 </div>
+            </div>
 
-                <div class="create-layout">
+            <div class="stats-grid">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon green-icon">▤</span>
+                        <span class="stat-caption">ALL TIME</span>
+                    </div>
+                    <h3 id="total-quizzes">0</h3>
+                    <p>Quizzes completed</p>
+                </article>
 
-                    <form id="quiz-form" class="create-card">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon gold-icon">★</span>
+                        <span class="stat-caption">AVERAGE</span>
+                    </div>
+                    <h3 id="average-score">0%</h3>
+                    <p>Average score</p>
+                </article>
 
-                        <div class="form-section-heading">
-                            <span class="step-number">01</span>
-                            <div>
-                                <h2>Quiz details</h2>
-                                <p>What would you like to learn?</p>
-                            </div>
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon blue-icon">✓</span>
+                        <span class="stat-caption">CORRECT</span>
+                    </div>
+                    <h3 id="total-correct">0</h3>
+                    <p>Correct answers</p>
+                </article>
+            </div>
+
+            <div class="section-heading recent-heading">
+                <div>
+                    <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
+                    <h2>Recent quizzes</h2>
+                </div>
+                <button class="text-button" data-view="activity">
+                    View all →
+                </button>
+            </div>
+
+            <div id="dashboard-history" class="history-list">
+                <div class="empty-state">
+                    <span class="empty-icon">✦</span>
+                    <h3>Your learning journey starts here.</h3>
+                    <p>Create your first quiz and your activity will appear here.</p>
+                    <button class="secondary-button" data-view="create">
+                        Create your first quiz
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- CREATE QUIZ -->
+        <section class="view" id="create-view">
+
+            <div class="page-heading">
+                <p class="eyebrow">AI QUIZ BUILDER</p>
+                <h1>Create your <span>next challenge.</span></h1>
+                <p>Choose your preferences. Let AI create the questions for you.</p>
+            </div>
+
+            <div class="create-layout">
+
+                <form id="quiz-form" class="create-card">
+
+                    <div class="form-section-heading">
+                        <span class="step-number">01</span>
+                        <div>
+                            <h2>Quiz details</h2>
+                            <p>What would you like to learn?</p>
                         </div>
+                    </div>
 
+                    <!-- GENERATION MODE - MOVED TO TOP -->
+                    <div class="form-group">
+                        <label for="generation-mode">Generation mode</label>
+                        <select id="generation-mode" required>
+                            <option value="ai">Local AI (Ollama)</option>
+                            <option value="demo">Demo Mode</option>
+                        </select>
+                        <p class="form-footnote" id="generation-mode-note">
+                            Local AI uses your Ollama model running on your computer.
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="topic">Topic or subject</label>
+                        <input
+                            type="text"
+                            id="topic"
+                            placeholder="e.g. Data Structures, Python, Physics..."
+                            required
+                            maxlength="120"
+                        >
+                    </div>
+
+                    <div class="form-row">
                         <div class="form-group">
-                            <label for="topic">Topic or subject</label>
-                            <input
-                                type="text"
-                                id="topic"
-                                placeholder="e.g. Data Structures, Python, Physics..."
-                                required
-                                maxlength="120"
-                            >
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="difficulty">Difficulty</label>
-                                <select id="difficulty" required>
-                                    <option value="Easy">Easy</option>
-                                    <option value="Medium" selected>Medium</option>
-                                    <option value="Hard">Hard</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="count">Number of questions</label>
-                                <select id="count" required>
-                                    <option value="5" selected>5 questions</option>
-                                    <option value="10">10 questions</option>
-                                    <option value="15">15 questions</option>
-                                    <option value="20">20 questions</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="question-type">Question format</label>
-                            <select id="question-type" required>
-                                <option value="MCQ">Multiple Choice Questions</option>
-                                <option value="TRUE_FALSE">True or False</option>
+                            <label for="difficulty">Difficulty</label>
+                            <select id="difficulty" required>
+                                <option value="Easy">Easy</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Hard">Hard</option>
                             </select>
                         </div>
 
-                        <div id="generation-error" class="error-message hidden"></div>
-
-                        <button type="submit" id="generate-button" class="primary-button full-button">
-                            <span id="generate-button-text">Generate my quiz</span>
-                            <span>→</span>
-                        </button>
-
-                        <p class="form-footnote">
-                            ✦ Powered by your local AI model
-                        </p>
-
-                    </form>
-
-                    <aside class="create-info">
-                        <div class="info-illustration">
-                            <span>✦</span>
-                            <div class="info-orbit orbit-a"></div>
-                            <div class="info-orbit orbit-b"></div>
+                        <div class="form-group">
+                            <label for="count">Number of questions</label>
+                            <select id="count" required>
+                                <option value="5" selected>5 questions</option>
+                                <option value="10">10 questions</option>
+                                <option value="15">15 questions</option>
+                                <option value="20">20 questions</option>
+                            </select>
                         </div>
-                        <p class="eyebrow">A LITTLE MOTIVATION</p>
-                        <h2>Curiosity is the beginning of knowledge.</h2>
-                        <p>Challenge yourself, discover what you know and learn what you don't.</p>
-                        <div class="info-feature">
-                            <span>✓</span> AI-generated questions
-                        </div>
-                        <div class="info-feature">
-                            <span>✓</span> Instant answer explanations
-                        </div>
-                        <div class="info-feature">
-                            <span>✓</span> Personal progress tracking
-                        </div>
-                    </aside>
-
-                </div>
-            </section>
-
-            <!-- QUIZ SCREEN -->
-            <section class="view" id="quiz-view">
-
-                <div class="quiz-top">
-                    <button class="back-button" id="exit-quiz-button">← Exit quiz</button>
-                    <span class="quiz-topic-label" id="quiz-topic-label">QUIZ</span>
-                </div>
-
-                <div class="quiz-progress-area">
-                    <div class="progress-labels">
-                        <span id="question-counter">Question 1 of 5</span>
-                        <span id="progress-percentage">20%</span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" id="quiz-progress-fill"></div>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <div class="question-meta">
-                        <span id="question-number-badge">QUESTION 01</span>
-                        <span id="question-difficulty">MEDIUM</span>
                     </div>
 
-                    <h1 id="question-text">Your question will appear here.</h1>
+                    <div class="form-group">
+                        <label for="question-type">Question format</label>
+                        <select id="question-type" required>
+                            <option value="MCQ">Multiple Choice Questions</option>
+                            <option value="TRUE_FALSE">True or False</option>
+                        </select>
+                    </div>
 
-                    <div id="options-container" class="options-container"></div>
+                    <div id="generation-error" class="error-message hidden"></div>
 
-                    <div class="quiz-navigation">
-                        <button class="secondary-button" id="previous-button" disabled>
-                            ← Previous
-                        </button>
-                        <button class="primary-button" id="next-button">
-                            Next question →
-                        </button>
-                        <button class="primary-button hidden" id="submit-quiz-button">
-                            Finish quiz ✓
-                        </button>
+                    <button type="submit" id="generate-button" class="primary-button full-button">
+                        <span id="generate-button-text">Generate my quiz</span>
+                        <span>→</span>
+                    </button>
+
+                    <p class="form-footnote">
+                        ✦ Choose Local AI for AI-generated questions or Demo Mode for sample questions.
+                    </p>
+
+                </form>
+
+                <aside class="create-info">
+                    <div class="info-illustration">
+                        <span>✦</span>
+                        <div class="info-orbit orbit-a"></div>
+                        <div class="info-orbit orbit-b"></div>
+                    </div>
+                    <p class="eyebrow">A LITTLE MOTIVATION</p>
+                    <h2>Curiosity is the beginning of knowledge.</h2>
+                    <p>Challenge yourself, discover what you know and learn what you don't.</p>
+                    <div class="info-feature">
+                        <span>✓</span> AI-generated questions
+                    </div>
+                    <div class="info-feature">
+                        <span>✓</span> Instant answer explanations
+                    </div>
+                    <div class="info-feature">
+                        <span>✓</span> Personal progress tracking
+                    </div>
+                </aside>
+
+            </div>
+        </section>
+
+        <!-- QUIZ SCREEN -->
+        <section class="view" id="quiz-view">
+
+            <div class="quiz-top">
+                <button class="back-button" id="exit-quiz-button">← Exit quiz</button>
+                <span class="quiz-topic-label" id="quiz-topic-label">QUIZ</span>
+            </div>
+
+            <div class="quiz-progress-area">
+                <div class="progress-labels">
+                    <span id="question-counter">Question 1 of 5</span>
+                    <span id="progress-percentage">20%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="quiz-progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="question-card">
+                <div class="question-meta">
+                    <span id="question-number-badge">QUESTION 01</span>
+                    <span id="question-difficulty">MEDIUM</span>
+                </div>
+
+                <h1 id="question-text">Your question will appear here.</h1>
+
+                <div id="options-container" class="options-container"></div>
+
+                <div class="quiz-navigation">
+                    <button class="secondary-button" id="previous-button" disabled>
+                        ← Previous
+                    </button>
+                    <button class="primary-button" id="next-button">
+                        Next question →
+                    </button>
+                    <button class="primary-button hidden" id="submit-quiz-button">
+                        Finish quiz ✓
+                    </button>
+                </div>
+            </div>
+
+            <p class="quiz-hint">Take your time. Think carefully before choosing.</p>
+
+        </section>
+
+        <!-- RESULTS -->
+        <section class="view" id="result-view">
+
+            <div class="result-header">
+                <p class="eyebrow">QUIZ COMPLETED</p>
+                <h1 id="result-heading">Well done!</h1>
+                <p id="result-subheading">Here's how you performed.</p>
+            </div>
+
+            <div class="result-score-card">
+                <div class="score-circle" id="score-circle">
+                    <div>
+                        <strong id="result-percentage">0%</strong>
+                        <span>YOUR SCORE</span>
                     </div>
                 </div>
 
-                <p class="quiz-hint">Take your time. Think carefully before choosing.</p>
-
-            </section>
-
-            <!-- RESULTS -->
-            <section class="view" id="result-view">
-
-                <div class="result-header">
-                    <p class="eyebrow">QUIZ COMPLETED</p>
-                    <h1 id="result-heading">Well done!</h1>
-                    <p id="result-subheading">Here's how you performed.</p>
-                </div>
-
-                <div class="result-score-card">
-                    <div class="score-circle" id="score-circle">
+                <div class="score-details">
+                    <p class="eyebrow">YOUR PERFORMANCE</p>
+                    <h2 id="result-topic">Quiz topic</h2>
+                    <div class="result-stats">
                         <div>
-                            <strong id="result-percentage">0%</strong>
-                            <span>YOUR SCORE</span>
+                            <strong id="result-correct">0</strong>
+                            <span>Correct</span>
                         </div>
-                    </div>
-
-                    <div class="score-details">
-                        <p class="eyebrow">YOUR PERFORMANCE</p>
-                        <h2 id="result-topic">Quiz topic</h2>
-                        <div class="result-stats">
-                            <div>
-                                <strong id="result-correct">0</strong>
-                                <span>Correct</span>
-                            </div>
-                            <div>
-                                <strong id="result-incorrect">0</strong>
-                                <span>Incorrect</span>
-                            </div>
-                            <div>
-                                <strong id="result-total">0</strong>
-                                <span>Total</span>
-                            </div>
+                        <div>
+                            <strong id="result-incorrect">0</strong>
+                            <span>Incorrect</span>
+                        </div>
+                        <div>
+                            <strong id="result-total">0</strong>
+                            <span>Total</span>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="review-heading">
-                    <div>
-                        <p class="eyebrow">LEARN FROM YOUR ANSWERS</p>
-                        <h2>Answer review</h2>
-                    </div>
+            <div class="review-heading">
+                <div>
+                    <p class="eyebrow">LEARN FROM YOUR ANSWERS</p>
+                    <h2>Answer review</h2>
                 </div>
+            </div>
 
-                <div id="answer-review" class="answer-review"></div>
+            <div id="answer-review" class="answer-review"></div>
 
-                <div class="result-actions">
-                    <button class="secondary-button" data-view="dashboard">
-                        Back to dashboard
+            <div class="result-actions">
+                <button class="secondary-button" data-view="dashboard">
+                    Back to dashboard
+                </button>
+                <button class="primary-button" id="retry-button">
+                    Try another quiz →
+                </button>
+            </div>
+
+        </section>
+
+        <!-- MY ACTIVITY -->
+        <section class="view" id="activity-view">
+
+            <div class="page-heading">
+                <p class="eyebrow">YOUR JOURNEY</p>
+                <h1>My <span>activity.</span></h1>
+                <p>Every quiz completed is another step forward.</p>
+            </div>
+
+            <div class="activity-summary stats-grid">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon green-icon">▤</span>
+                        <span class="stat-caption">COMPLETED</span>
+                    </div>
+                    <h3 id="activity-total">0</h3>
+                    <p>Total quizzes</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon gold-icon">★</span>
+                        <span class="stat-caption">AVERAGE</span>
+                    </div>
+                    <h3 id="activity-average">0%</h3>
+                    <p>Average score</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-icon blue-icon">✓</span>
+                        <span class="stat-caption">ANSWERS</span>
+                    </div>
+                    <h3 id="activity-correct">0</h3>
+                    <p>Correct answers</p>
+                </article>
+            </div>
+
+            <div class="activity-history-heading">
+                <div>
+                    <p class="eyebrow">YOUR RECORD</p>
+                    <h2>Quiz history</h2>
+                </div>
+                <button id="clear-history-button" class="text-button danger-text">
+                    Clear history
+                </button>
+            </div>
+
+            <div id="activity-history" class="history-list">
+                <div class="empty-state">
+                    <span class="empty-icon">◷</span>
+                    <h3>No quizzes completed yet.</h3>
+                    <p>Your completed quizzes will be saved here.</p>
+                    <button class="secondary-button" data-view="create">
+                        Create a quiz
                     </button>
-                    <button class="primary-button" id="retry-button">
-                        Try another quiz →
-                    </button>
                 </div>
+            </div>
 
-            </section>
+        </section>
 
-            <!-- MY ACTIVITY -->
-            <section class="view" id="activity-view">
+        <footer class="app-footer">
+            <span>QUIZLY</span>
+            <span>Learn. Practice. Improve.</span>
+        </footer>
 
-                <div class="page-heading">
-                    <p class="eyebrow">YOUR JOURNEY</p>
-                    <h1>My <span>activity.</span></h1>
-                    <p>Every quiz completed is another step forward.</p>
-                </div>
+    </main>
+</div>
 
-                <div class="activity-summary stats-grid">
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon green-icon">▤</span>
-                            <span class="stat-caption">COMPLETED</span>
-                        </div>
-                        <h3 id="activity-total">0</h3>
-                        <p>Total quizzes</p>
-                    </article>
-
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon gold-icon">★</span>
-                            <span class="stat-caption">AVERAGE</span>
-                        </div>
-                        <h3 id="activity-average">0%</h3>
-                        <p>Average score</p>
-                    </article>
-
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span class="stat-icon blue-icon">✓</span>
-                            <span class="stat-caption">ANSWERS</span>
-                        </div>
-                        <h3 id="activity-correct">0</h3>
-                        <p>Correct answers</p>
-                    </article>
-                </div>
-
-                <div class="activity-history-heading">
-                    <div>
-                        <p class="eyebrow">YOUR RECORD</p>
-                        <h2>Quiz history</h2>
-                    </div>
-                    <button id="clear-history-button" class="text-button danger-text">
-                        Clear history
-                    </button>
-                </div>
-
-                <div id="activity-history" class="history-list">
-                    <div class="empty-state">
-                        <span class="empty-icon">◷</span>
-                        <h3>No quizzes completed yet.</h3>
-                        <p>Your completed quizzes will be saved here.</p>
-                        <button class="secondary-button" data-view="create">
-                            Create a quiz
-                        </button>
-                    </div>
-                </div>
-
-            </section>
-
-            <footer class="app-footer">
-                <span>QUIZLY</span>
-                <span>Learn. Practice. Improve.</span>
-            </footer>
-
-        </main>
-    </div>
-
-    <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
+```

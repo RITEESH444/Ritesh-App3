@@ -1,852 +1,48 @@
 
-const API_URL = "http://127.0.0.1:5000/api/generate-quiz";
+/* =========================================================
+   QUIZLY — AI QUIZ GENERATOR
+   Local AI + Manual Demo Mode
+   ========================================================= */
+
+const API_URL = "http://127.0.0.1:5000/api";
 const HISTORY_KEY = "quizly_history";
-const IS_PUBLIC_DEMO = location.hostname.endsWith("github.io");
 
-const $ = id => document.getElementById(id);
-
-const quizForm = $("quiz-form");
-const topicInput = $("topic");
-const difficultyInput = $("difficulty");
-const countInput = $("count");
-const typeInput = $("question-type");
-
-const generateButton = $("generate-button");
-const generateButtonText = $("generate-button-text");
-const generationError = $("generation-error");
-
-const views = document.querySelectorAll(".view");
-const navigationButtons = document.querySelectorAll("[data-view]");
-
-const questionText = $("question-text");
-const optionsContainer = $("options-container");
-const questionCounter = $("question-counter");
-const progressPercentage = $("progress-percentage");
-const progressFill = $("quiz-progress-fill");
-const questionNumberBadge = $("question-number-badge");
-const questionDifficulty = $("question-difficulty");
-const quizTopicLabel = $("quiz-topic-label");
-
-const previousButton = $("previous-button");
-const nextButton = $("next-button");
-const submitQuizButton = $("submit-quiz-button");
-const answerReview = $("answer-review");
-
-let currentQuiz = null;
+let currentQuestions = [];
+let currentAnswers = [];
 let currentQuestionIndex = 0;
-let selectedAnswers = [];
-let latestResult = null;
-let quizMode = IS_PUBLIC_DEMO ? "demo" : "local";
+let currentQuizTopic = "";
+let currentQuizDifficulty = "Medium";
+let currentQuestionType = "MCQ";
+let currentQuizSource = "AI";
+let quizStartTime = null;
+let lastQuizSettings = null;
 
-// QUESTION BANK
+const $ = selector => document.querySelector(selector);
 
-function Q(topic, difficulty, question, options, answer, explanation, tf, tfAnswer = "True") {
-    return {
-        topic,
-        difficulty,
-        question,
-        options,
-        answer,
-        explanation,
-        tf: tf || question,
-        tfAnswer
-    };
-}
+/* -------------------- HELPERS -------------------- */
 
-const DEMO_QUESTIONS = [
-
-    // PYTHON
-
-    Q("python", "Easy",
-        "Which keyword is used to define a function in Python?",
-        ["func", "define", "def", "function"],
-        "def",
-        "Python uses the def keyword to define a function."),
-
-    Q("python", "Easy",
-        "Which function displays output in Python?",
-        ["display()", "echo()", "print()", "show()"],
-        "print()",
-        "The print() function displays output."),
-
-    Q("python", "Easy",
-        "Which symbol is used for single-line comments in Python?",
-        ["//", "#", "/*", "--"],
-        "#",
-        "Python uses the hash symbol to mark a single-line comment."),
-
-    Q("python", "Easy",
-        "Which data type stores True or False values?",
-        ["int", "str", "bool", "float"],
-        "bool",
-        "The bool data type stores Boolean values."),
-
-    Q("python", "Easy",
-        "Which keyword is used to import a module?",
-        ["include", "using", "import", "module"],
-        "import",
-        "The import keyword makes modules available to a Python program."),
-
-    Q("python", "Medium",
-        "Which Python collection is ordered and mutable?",
-        ["Tuple", "List", "String", "Integer"],
-        "List",
-        "Lists are ordered and mutable collections."),
-
-    Q("python", "Medium",
-        "What is the result of len('Python')?",
-        ["5", "6", "7", "8"],
-        "6",
-        "The word Python contains six characters."),
-
-    Q("python", "Medium",
-        "Which loop is commonly used to iterate over a sequence?",
-        ["repeat", "foreach", "for", "loop"],
-        "for",
-        "A for loop iterates over items in an iterable."),
-
-    Q("python", "Medium",
-        "Which operator performs exponentiation in Python?",
-        ["^", "**", "//", "%%"],
-        "**",
-        "The double-asterisk operator performs exponentiation."),
-
-    Q("python", "Hard",
-        "What is the output of list(range(2, 8, 2))?",
-        ["[2, 4, 6]", "[2, 4, 6, 8]", "[2, 3, 4, 5, 6, 7]", "[4, 6, 8]"],
-        "[2, 4, 6]",
-        "The range stops before the specified stop value."),
-
-    Q("python", "Hard",
-        "Which keyword handles exceptions in Python?",
-        ["catch", "error", "except", "handle"],
-        "except",
-        "The except block handles exceptions raised inside a try block."),
-
-    // JAVASCRIPT
-
-    Q("javascript", "Easy",
-        "Which keyword declares a variable that can be reassigned?",
-        ["const", "let", "static", "fixed"],
-        "let",
-        "The let keyword declares a block-scoped variable that can be reassigned."),
-
-    Q("javascript", "Easy",
-        "Which method displays a message in the browser console?",
-        ["console.log()", "print()", "echo()", "display()"],
-        "console.log()",
-        "console.log() writes messages to the browser console."),
-
-    Q("javascript", "Easy",
-        "Which symbol is used for single-line comments in JavaScript?",
-        ["#", "//", "<!--", "**"],
-        "//",
-        "JavaScript uses two forward slashes for single-line comments."),
-
-    Q("javascript", "Easy",
-        "Which keyword declares a constant variable?",
-        ["let", "var", "const", "constant"],
-        "const",
-        "The const keyword declares a variable that cannot be reassigned."),
-
-    Q("javascript", "Easy",
-        "Which method selects an HTML element by its ID?",
-        ["getElementById()", "queryAll()", "selectId()", "findElement()"],
-        "getElementById()",
-        "document.getElementById() selects an element using its ID."),
-
-    Q("javascript", "Medium",
-        "Which operator checks both value and type equality?",
-        ["=", "==", "===", "!="],
-        "===",
-        "The strict equality operator checks both value and type."),
-
-    Q("javascript", "Medium",
-        "Which array method adds an element to the end?",
-        ["shift()", "pop()", "push()", "unshift()"],
-        "push()",
-        "The push() method adds one or more elements to the end of an array."),
-
-    Q("javascript", "Medium",
-        "Which method converts a JSON string into a JavaScript object?",
-        ["JSON.stringify()", "JSON.parse()", "JSON.convert()", "JSON.object()"],
-        "JSON.parse()",
-        "JSON.parse() parses a JSON string into a JavaScript value."),
-
-    Q("javascript", "Medium",
-        "Which keyword is used to create an asynchronous function?",
-        ["await", "async", "promise", "defer"],
-        "async",
-        "The async keyword declares an asynchronous function."),
-
-    Q("javascript", "Hard",
-        "What does the map() method return?",
-        ["The original array only", "A new transformed array", "A number", "A Boolean"],
-        "A new transformed array",
-        "map() creates a new array by applying a callback to each element."),
-
-    Q("javascript", "Hard",
-        "Which method converts a JavaScript object into a JSON string?",
-        ["JSON.parse()", "JSON.stringify()", "JSON.object()", "JSON.encode()"],
-        "JSON.stringify()",
-        "JSON.stringify() converts a JavaScript value into a JSON string."),
-
-    // GENERAL PROGRAMMING
-
-    Q("programming", "Easy",
-        "What is the main purpose of a variable?",
-        ["Store data", "Print paper", "Connect Wi-Fi", "Design hardware"],
-        "Store data",
-        "A variable stores a value that a program can use or change."),
-
-    Q("programming", "Easy",
-        "Which of the following is a programming language?",
-        ["HTML", "Python", "HTTP", "CSS"],
-        "Python",
-        "Python is a general-purpose programming language."),
-
-    Q("programming", "Easy",
-        "Which data structure stores elements in key-value pairs?",
-        ["Stack", "Queue", "Dictionary / Map", "Array"],
-        "Dictionary / Map",
-        "A dictionary or map stores values using unique keys."),
-
-    Q("programming", "Medium",
-        "Which data structure follows the LIFO principle?",
-        ["Queue", "Stack", "Tree", "Graph"],
-        "Stack",
-        "A stack follows Last In, First Out."),
-
-    Q("programming", "Medium",
-        "Which SQL command retrieves data from a table?",
-        ["GET", "SELECT", "OPEN", "UPDATE"],
-        "SELECT",
-        "SELECT retrieves rows and columns from database tables."),
-
-    Q("programming", "Medium",
-        "What does HTTP stand for?",
-        ["HyperText Transfer Protocol", "High Transfer Text Program", "Hyperlink Transmission Process", "Host Transfer Terminal Protocol"],
-        "HyperText Transfer Protocol",
-        "HTTP is a protocol used to transfer web resources."),
-
-    Q("programming", "Hard",
-        "What is the time complexity of binary search on a sorted array?",
-        ["O(n)", "O(log n)", "O(n²)", "O(1)"],
-        "O(log n)",
-        "Binary search halves the search range at each step."),
-
-    Q("programming", "Hard",
-        "Which ACID property ensures a transaction is all-or-nothing?",
-        ["Consistency", "Isolation", "Atomicity", "Durability"],
-        "Atomicity",
-        "Atomicity means a transaction completes fully or has no effect."),
-
-    // SCIENCE
-
-    Q("science", "Easy",
-        "Which planet is known as the Red Planet?",
-        ["Venus", "Mars", "Jupiter", "Mercury"],
-        "Mars",
-        "Mars is commonly known as the Red Planet."),
-
-    Q("science", "Easy",
-        "Which organ pumps blood throughout the human body?",
-        ["Lungs", "Brain", "Heart", "Kidneys"],
-        "Heart",
-        "The heart pumps blood through the circulatory system."),
-
-    Q("science", "Easy",
-        "What is the chemical formula of water?",
-        ["CO2", "O2", "H2O", "NaCl"],
-        "H2O",
-        "A water molecule contains two hydrogen atoms and one oxygen atom."),
-
-    Q("science", "Medium",
-        "Which process allows green plants to make food using light?",
-        ["Respiration", "Photosynthesis", "Fermentation", "Transpiration"],
-        "Photosynthesis",
-        "Photosynthesis uses light energy to produce sugars."),
-
-    Q("science", "Medium",
-        "What is the SI unit of force?",
-        ["Joule", "Watt", "Newton", "Pascal"],
-        "Newton",
-        "Force is measured in newtons in the SI system."),
-
-    Q("science", "Medium",
-        "Which gas do plants absorb during photosynthesis?",
-        ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
-        "Carbon dioxide",
-        "Plants absorb carbon dioxide during photosynthesis."),
-
-    Q("science", "Hard",
-        "Which law relates voltage, current, and resistance?",
-        ["Newton's law", "Ohm's law", "Faraday's law", "Kepler's law"],
-        "Ohm's law",
-        "Ohm's law is commonly expressed as V = I × R."),
-
-    Q("science", "Hard",
-        "What does the conservation of energy state?",
-        ["Energy is created", "Energy is destroyed", "Total energy in an isolated system remains constant", "Energy always becomes mass"],
-        "Total energy in an isolated system remains constant",
-        "Energy changes form, but the total amount in an isolated system remains constant."),
-
-    // MATHEMATICS
-
-    Q("mathematics", "Easy",
-        "What is the value of 12 × 8?",
-        ["86", "96", "108", "88"],
-        "96",
-        "12 multiplied by 8 equals 96."),
-
-    Q("mathematics", "Easy",
-        "How many degrees are there in a right angle?",
-        ["45°", "90°", "180°", "360°"],
-        "90°",
-        "A right angle measures 90 degrees."),
-
-    Q("mathematics", "Medium",
-        "If x + 7 = 15, what is the value of x?",
-        ["6", "7", "8", "9"],
-        "8",
-        "Subtract 7 from both sides to get x = 8."),
-
-    Q("mathematics", "Medium",
-        "What is the sum of the interior angles of a triangle?",
-        ["90°", "180°", "270°", "360°"],
-        "180°",
-        "The interior angles of a triangle add up to 180 degrees in Euclidean geometry."),
-
-    Q("mathematics", "Hard",
-        "What is the probability of getting heads in one fair coin toss?",
-        ["0", "1/4", "1/2", "1"],
-        "1/2",
-        "A fair coin has two equally likely outcomes."),
-
-    Q("mathematics", "Hard",
-        "What is the derivative of x² with respect to x?",
-        ["x", "2x", "x²", "2"],
-        "2x",
-        "Using the power rule, the derivative of x² is 2x."),
-
-    // GENERAL KNOWLEDGE
-
-    Q("general knowledge", "Easy",
-        "What is the capital of India?",
-        ["Mumbai", "New Delhi", "Kolkata", "Chennai"],
-        "New Delhi",
-        "New Delhi is the capital of India."),
-
-    Q("general knowledge", "Easy",
-        "Which is the largest ocean on Earth?",
-        ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
-        "Pacific Ocean",
-        "The Pacific Ocean is the largest ocean on Earth."),
-
-    Q("general knowledge", "Medium",
-        "Which continent contains the Sahara Desert?",
-        ["Asia", "Africa", "Australia", "South America"],
-        "Africa",
-        "The Sahara Desert is located in North Africa."),
-
-    Q("general knowledge", "Medium",
-        "Which star is closest to Earth?",
-        ["Sirius", "The Sun", "Polaris", "Alpha Centauri A"],
-        "The Sun",
-        "The Sun is Earth's nearest star."),
-
-    Q("general knowledge", "Hard",
-        "The ancient Olympic Games originated in which country?",
-        ["Italy", "Greece", "Egypt", "Turkey"],
-        "Greece",
-        "The ancient Olympic Games were held in Olympia, Greece."),
-
-    Q("general knowledge", "Medium",
-        "What does URL stand for?",
-        ["Uniform Resource Locator", "Universal Reading Link", "User Reference Language", "Unified Route List"],
-        "Uniform Resource Locator",
-        "A URL is the address used to locate a resource on the internet.")
-];
-
-// TOPIC MATCHING
-
-function normalizeTopic(topic) {
-    return String(topic || "")
+function normalizeAnswer(value) {
+    return String(value ?? "")
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9 ]/g, " ")
         .replace(/\s+/g, " ");
 }
 
-function getTopicKey(topic) {
-    const value = normalizeTopic(topic);
-
-    const aliases = {
-        python: ["python", "python programming", "python basics"],
-        javascript: ["javascript", "java script", "js", "javascript programming"],
-        programming: ["programming", "coding", "computer science", "cs", "software", "data structures", "dsa", "algorithms"],
-        science: ["science", "biology", "physics", "chemistry", "nature"],
-        mathematics: ["math", "maths", "mathematics", "algebra", "arithmetic", "geometry"],
-        "general knowledge": ["general knowledge", "gk", "geography", "history", "india", "technology", "internet"]
-    };
-
-    for (const [key, names] of Object.entries(aliases)) {
-        if (names.includes(value)) return key;
-    }
-
-    return null;
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
 }
-
-function shuffle(items) {
-    const copy = [...items];
-
-    for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-
-    return copy;
-}
-
-function makeDemoQuiz(topic, difficulty, count, questionType) {
-    const topicKey = getTopicKey(topic);
-
-    if (!topicKey) {
-        throw new Error(
-            "No sample questions are available for this topic yet. Try Python, JavaScript, Programming, Science, Mathematics, or General Knowledge."
-        );
-    }
-
-    // Never mix questions from unrelated topics.
-    const topicMatches = DEMO_QUESTIONS.filter(item =>
-        item &&
-        typeof item === "object" &&
-        item.topic === topicKey &&
-        Array.isArray(item.options) &&
-        item.options.length >= 2
-    );
-
-    if (topicMatches.length === 0) {
-        throw new Error("No sample questions are available for this topic yet.");
-    }
-
-    if (topicMatches.length < count) {
-        throw new Error(
-            `Only ${topicMatches.length} sample questions are available for ${topic}. Please choose ${topicMatches.length} or fewer questions.`
-        );
-    }
-
-    const preferred = shuffle(
-        topicMatches.filter(item => item.difficulty === difficulty)
-    );
-
-    const remaining = shuffle(
-        topicMatches.filter(item => item.difficulty !== difficulty)
-    );
-
-    const selected = [...preferred, ...remaining].slice(0, count);
-
-    const questions = selected.map(item => {
-        if (questionType === "TRUE_FALSE") {
-            const statement = item.tf || item.question;
-            const answer = item.tfAnswer || "True";
-
-            return {
-                question: statement,
-                options: ["True", "False"],
-                answer,
-                explanation: item.explanation
-            };
-        }
-
-        return {
-            question: item.question,
-            options: [...item.options],
-            answer: item.answer,
-            explanation: item.explanation
-        };
-    });
-
-    return {
-        topic,
-        difficulty,
-        questionType,
-        mode: "demo",
-        questions
-    };
-}
-
-// INTERFACE ENHANCEMENTS
-
-function injectInterfaceEnhancements() {
-    const style = document.createElement("style");
-
-    style.textContent = `
-        .demo-notice {
-            margin: 18px 0 0;
-            padding: 12px 15px;
-            border: 1px solid #d8e8dc;
-            border-radius: 10px;
-            background: #f0f7f0;
-            color: #426b54;
-            font-size: 11px;
-            line-height: 1.6;
-        }
-
-        .demo-notice strong {
-            color: #285b42;
-        }
-
-        .mode-control {
-            margin: 0 0 23px;
-            padding: 14px 15px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #f8faf7;
-        }
-
-        .mode-control label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .mode-control select {
-            width: 100%;
-            height: 42px;
-            padding: 0 11px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #fff;
-            color: var(--text);
-            font: inherit;
-            font-size: 11px;
-        }
-
-        .mode-description {
-            margin-top: 7px;
-            color: var(--muted);
-            font-size: 10px;
-            line-height: 1.5;
-        }
-
-        .mode-tag {
-            display: inline-flex;
-            align-items: center;
-            margin-left: 8px;
-            padding: 5px 8px;
-            border-radius: 20px;
-            background: #eef5ed;
-            color: #397451;
-            font-size: 8px;
-            font-weight: 800;
-            letter-spacing: .6px;
-            vertical-align: middle;
-        }
-
-        .ai-status.demo-status .status-dot {
-            background: #d7a94e;
-            box-shadow: 0 0 0 4px #faf0db;
-        }
-
-        .ai-status.local-status .status-dot {
-            background: #57a77a;
-        }
-    `;
-
-    document.head.appendChild(style);
-
-    const topbar = document.querySelector(".topbar");
-
-    if (topbar && !$("demo-notice")) {
-        const notice = document.createElement("div");
-        notice.id = "demo-notice";
-        notice.className = "demo-notice";
-        notice.innerHTML =
-            "<strong>Interactive public demo:</strong> Try the full quiz experience with built-in sample questions. No account, installation, or AI server is required.";
-
-        topbar.insertAdjacentElement("afterend", notice);
-    }
-
-    const status = document.querySelector(".ai-status");
-
-    if (status) {
-        status.classList.toggle("demo-status", IS_PUBLIC_DEMO);
-        status.classList.toggle("local-status", !IS_PUBLIC_DEMO);
-
-        status.innerHTML = `
-            <span class="status-dot"></span>
-            ${IS_PUBLIC_DEMO ? "PUBLIC DEMO MODE" : "LOCAL AI AVAILABLE"}
-        `;
-    }
-
-    const formSectionHeading = document.querySelector(".form-section-heading");
-
-    if (formSectionHeading && !$("quiz-mode-control")) {
-        const wrapper = document.createElement("div");
-
-        wrapper.className = "mode-control";
-        wrapper.id = "quiz-mode-control";
-
-        if (IS_PUBLIC_DEMO) {
-            wrapper.innerHTML = `
-                <label>Quiz generation mode</label>
-                <div>
-                    <strong>Public Demo</strong>
-                    <span class="mode-tag">SAMPLE QUESTIONS</span>
-                </div>
-                <p class="mode-description">
-                    This public website uses a built-in question bank.
-                    Live AI generation is available only when running
-                    the app locally with Flask and Ollama.
-                </p>
-            `;
-        } else {
-            wrapper.innerHTML = `
-                <label for="quiz-mode-select">Quiz generation mode</label>
-                <select id="quiz-mode-select">
-                    <option value="local">Local AI (Flask + Ollama)</option>
-                    <option value="demo">Demo (built-in sample questions)</option>
-                </select>
-                <p class="mode-description" id="mode-description">
-                    Generate questions using your local Ollama model.
-                </p>
-            `;
-        }
-
-        formSectionHeading.insertAdjacentElement("beforebegin", wrapper);
-    }
-
-    const footnote = document.querySelector(".form-footnote");
-
-    if (footnote) {
-        footnote.textContent = IS_PUBLIC_DEMO
-            ? "✦ Built-in sample question bank · No AI server required"
-            : "✦ Choose Local AI or Demo mode above";
-    }
-
-    const createDescription = document.querySelector(
-        "#create-view .page-heading > p:last-child"
-    );
-
-    if (createDescription) {
-        createDescription.textContent = IS_PUBLIC_DEMO
-            ? "Choose your preferences and try an interactive quiz using sample questions."
-            : "Choose your preferences. Generate a quiz with local AI or try the built-in demo.";
-    }
-
-    const heroDescription = document.querySelector(".welcome-description");
-
-    if (heroDescription && IS_PUBLIC_DEMO) {
-        heroDescription.textContent =
-            "Explore an interactive quiz experience with ready-to-use sample questions.";
-    }
-
-    const infoFeatures = document.querySelectorAll(".info-feature");
-
-    if (IS_PUBLIC_DEMO && infoFeatures.length) {
-        infoFeatures[0].lastChild.textContent = " Built-in sample questions";
-    }
-}
-
-function setupModeSelector() {
-    const selector = $("quiz-mode-select");
-
-    if (!selector) return;
-
-    selector.value = quizMode;
-
-    selector.addEventListener("change", () => {
-        quizMode = selector.value;
-
-        const description = $("mode-description");
-        const footnote = document.querySelector(".form-footnote");
-
-        if (description) {
-            description.textContent = quizMode === "demo"
-                ? "Use the built-in sample question bank. No AI server is needed."
-                : "Generate questions using your local Flask server and Ollama model.";
-        }
-
-        if (footnote) {
-            footnote.textContent = quizMode === "demo"
-                ? "✦ Built-in sample question bank · No AI server required"
-                : "✦ Powered by your local AI model";
-        }
-
-        generationError.classList.add("hidden");
-    });
-}
-
-// NAVIGATION
-
-function showView(viewName) {
-    views.forEach(view => {
-        view.classList.toggle("active", view.id === `${viewName}-view`);
-    });
-
-    document.querySelectorAll(".nav-item").forEach(button => {
-        button.classList.toggle("active", button.dataset.view === viewName);
-    });
-
-    if (viewName === "dashboard") renderDashboard();
-    if (viewName === "activity") renderActivity();
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-navigationButtons.forEach(button => {
-    button.addEventListener("click", event => {
-        event.preventDefault();
-        showView(button.dataset.view);
-    });
-});
-
-// LOCAL STORAGE
-
-function getHistory() {
-    try {
-        const history = JSON.parse(
-            localStorage.getItem(HISTORY_KEY) || "[]"
-        );
-
-        return Array.isArray(history) ? history : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveHistory(history) {
-    try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    } catch (error) {
-        console.error("Unable to save quiz history:", error);
-        alert("Your browser could not save this quiz history. Check your browser storage settings.");
-    }
-}
-
-function formatDate(dateValue) {
-    const date = new Date(dateValue);
-
-    if (Number.isNaN(date.getTime())) {
-        return "Date unavailable";
-    }
-
-    return date.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
-}
-
-function calculateStatistics(history) {
-    const totalQuizzes = history.length;
-
-    const totalCorrect = history.reduce(
-        (sum, quiz) => sum + (Number(quiz.correct) || 0),
-        0
-    );
-
-    const averageScore = totalQuizzes
-        ? Math.round(
-            history.reduce(
-                (sum, quiz) => sum + (Number(quiz.score) || 0),
-                0
-            ) / totalQuizzes
-        )
-        : 0;
-
-    return { totalQuizzes, totalCorrect, averageScore };
-}
-
-function renderDashboard() {
-    const history = getHistory();
-    const stats = calculateStatistics(history);
-
-    $("total-quizzes").textContent = stats.totalQuizzes;
-    $("average-score").textContent = `${stats.averageScore}%`;
-    $("total-correct").textContent = stats.totalCorrect;
-
-    renderHistoryList($("dashboard-history"), history.slice(0, 3));
-}
-
-function renderActivity() {
-    const history = getHistory();
-    const stats = calculateStatistics(history);
-
-    $("activity-total").textContent = stats.totalQuizzes;
-    $("activity-average").textContent = `${stats.averageScore}%`;
-    $("activity-correct").textContent = stats.totalCorrect;
-
-    renderHistoryList($("activity-history"), history);
-}
-
-function renderHistoryList(container, history) {
-    if (!container) return;
-
-    container.replaceChildren();
-
-    if (!history.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-state";
-
-        const icon = document.createElement("span");
-        icon.className = "empty-icon";
-        icon.textContent = "✦";
-
-        const heading = document.createElement("h3");
-        heading.textContent = "Your learning journey starts here.";
-
-        const description = document.createElement("p");
-        description.textContent =
-            "Complete a quiz and your activity will appear here.";
-
-        const button = document.createElement("button");
-        button.className = "secondary-button";
-        button.textContent = "Create a quiz";
-        button.addEventListener("click", () => showView("create"));
-
-        empty.append(icon, heading, description, button);
-        container.appendChild(empty);
-
-        return;
-    }
-
-    history.forEach(quiz => {
-        const item = document.createElement("article");
-        item.className = "history-item";
-
-        const details = document.createElement("div");
-
-        const title = document.createElement("h3");
-        title.textContent = quiz.topic || "Untitled quiz";
-
-        const description = document.createElement("p");
-        description.textContent =
-            `${quiz.difficulty || "Medium"} · ${quiz.total || 0} questions · ${formatDate(quiz.date)} · ${quiz.mode === "demo" ? "Demo" : "Local AI"}`;
-
-        const score = document.createElement("div");
-        score.className = "history-score";
-
-        const percentage = document.createElement("strong");
-        percentage.textContent = `${quiz.score || 0}%`;
-
-        const scoreLabel = document.createElement("span");
-        scoreLabel.textContent =
-            `${quiz.correct || 0}/${quiz.total || 0} correct`;
-
-        details.append(title, description);
-        score.append(percentage, scoreLabel);
-        item.append(details, score);
-
-        container.appendChild(item);
-    });
-}
-
-// QUESTION NORMALIZATION
 
 function normalizeQuestion(question) {
+    if (!question || typeof question !== "object") {
+        throw new Error("Invalid question received.");
+    }
+
     const questionTitle =
         question.question ||
         question.question_text ||
@@ -854,17 +50,14 @@ function normalizeQuestion(question) {
         "";
 
     let options = Array.isArray(question.options)
-        ? question.options
+        ? question.options.map(option => String(option).trim())
         : [];
 
     if (!options.length) {
         options = ["True", "False"];
     }
 
-    options = options.map(option => String(option));
-
-    const answer =
-        question.answer ??
+    const answer = question.answer ??
         question.correct_answer ??
         question.correct ??
         "";
@@ -879,183 +72,631 @@ function normalizeQuestion(question) {
         }
     }
 
+    if (!String(questionTitle).trim()) {
+        throw new Error("A generated question has no question text.");
+    }
+
+    if (options.length < 2 || options.some(option => !option)) {
+        throw new Error("A generated question has invalid answer options.");
+    }
+
+    if (!options.some(option =>
+        normalizeAnswer(option) === normalizeAnswer(correctAnswer)
+    )) {
+        throw new Error("A generated question has an answer that does not match its options.");
+    }
+
     return {
-        question: String(questionTitle),
+        question: String(questionTitle).trim(),
         options,
         answer: correctAnswer,
         explanation: String(
             question.explanation || "No explanation was provided."
-        )
+        ),
+        difficulty: question.difficulty || null
     };
 }
 
-// GENERATE QUIZ
+/* -------------------- LOCAL STORAGE -------------------- */
 
-quizForm.addEventListener("submit", async event => {
+function getHistory() {
+    try {
+        const history = JSON.parse(
+            localStorage.getItem(HISTORY_KEY) || "[]"
+        );
+
+        return Array.isArray(history) ? history : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveHistory(history) {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function saveQuizResult(result) {
+    const history = getHistory();
+    history.unshift(result);
+    saveHistory(history.slice(0, 100));
+}
+
+/* -------------------- NAVIGATION -------------------- */
+
+function showView(viewName) {
+    document.querySelectorAll(".view").forEach(view => {
+        view.classList.remove("active");
+    });
+
+    const target = document.getElementById(`${viewName}-view`);
+
+    if (target) {
+        target.classList.add("active");
+    }
+
+    document.querySelectorAll(".nav-item").forEach(item => {
+        item.classList.toggle(
+            "active",
+            item.dataset.view === viewName
+        );
+    });
+
+    if (viewName === "dashboard") updateDashboard();
+    if (viewName === "activity") updateActivity();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("click", event => {
+    const navigationButton = event.target.closest("[data-view]");
+
+    if (!navigationButton) return;
+
     event.preventDefault();
+    showView(navigationButton.dataset.view);
+});
 
-    const topic = topicInput.value.trim();
-    const difficulty = difficultyInput.value;
-    const count = Number(countInput.value);
-    const questionType = typeInput.value;
+/* -------------------- DEMO QUESTION BANK -------------------- */
 
-    if (!topic) {
-        showGenerationError("Please enter a topic.");
-        return;
+const demoMCQ = [
+    {
+        question: "Which of the following is used to store data temporarily while a computer is running?",
+        options: ["RAM", "ROM", "Hard Disk", "DVD"],
+        answer: "RAM",
+        explanation: "RAM stores data temporarily for quick access while programs are running."
+    },
+    {
+        question: "Which number system uses only 0 and 1?",
+        options: ["Decimal", "Binary", "Octal", "Hexadecimal"],
+        answer: "Binary",
+        explanation: "The binary number system uses two digits: 0 and 1."
+    },
+    {
+        question: "What does CPU stand for?",
+        options: [
+            "Central Processing Unit",
+            "Computer Personal Unit",
+            "Central Program Utility",
+            "Control Processing User"
+        ],
+        answer: "Central Processing Unit",
+        explanation: "CPU stands for Central Processing Unit."
+    },
+    {
+        question: "Which data structure follows the FIFO principle?",
+        options: ["Stack", "Queue", "Tree", "Graph"],
+        answer: "Queue",
+        explanation: "FIFO means First In, First Out. A queue follows this principle."
+    },
+    {
+        question: "Which language is commonly used for web page structure?",
+        options: ["HTML", "Python", "SQL", "C"],
+        answer: "HTML",
+        explanation: "HTML defines the structure and content of web pages."
+    },
+    {
+        question: "Which of these is an operating system?",
+        options: ["Windows", "Google Chrome", "HTML", "MySQL"],
+        answer: "Windows",
+        explanation: "Windows is an operating system."
+    },
+    {
+        question: "What is the main purpose of a database?",
+        options: [
+            "To store and organize data",
+            "To cool the processor",
+            "To display graphics",
+            "To increase screen brightness"
+        ],
+        answer: "To store and organize data",
+        explanation: "Databases store, organize, and help retrieve information."
+    },
+    {
+        question: "Which protocol is commonly used to access secure websites?",
+        options: ["HTTP", "HTTPS", "FTP", "SMTP"],
+        answer: "HTTPS",
+        explanation: "HTTPS uses encryption to secure communication with websites."
+    },
+    {
+        question: "Which of these is a programming language?",
+        options: ["Python", "Windows", "Google", "Bluetooth"],
+        answer: "Python",
+        explanation: "Python is a general-purpose programming language."
+    },
+    {
+        question: "What does URL stand for?",
+        options: [
+            "Uniform Resource Locator",
+            "Universal Record Link",
+            "User Reference Location",
+            "Unified Resource Language"
+        ],
+        answer: "Uniform Resource Locator",
+        explanation: "A URL identifies the address of a resource on the internet."
+    },
+    {
+        question: "Which device connects multiple devices in a computer network?",
+        options: ["Switch", "Keyboard", "Monitor", "Printer"],
+        answer: "Switch",
+        explanation: "A network switch connects devices within a local network."
+    },
+    {
+        question: "Which of these is an example of an input device?",
+        options: ["Keyboard", "Monitor", "Speaker", "Projector"],
+        answer: "Keyboard",
+        explanation: "A keyboard sends data and commands to a computer."
+    },
+    {
+        question: "Which symbol is commonly used for comments in Python?",
+        options: ["#", "//", "/*", "<!--"],
+        answer: "#",
+        explanation: "Python uses the hash symbol (#) for single-line comments."
+    },
+    {
+        question: "Which of these is a relational database management system?",
+        options: ["MySQL", "HTML", "CSS", "Linux"],
+        answer: "MySQL",
+        explanation: "MySQL is a relational database management system."
+    },
+    {
+        question: "What is the smallest unit of digital information?",
+        options: ["Bit", "Byte", "Kilobyte", "Megabyte"],
+        answer: "Bit",
+        explanation: "A bit is the smallest basic unit of digital information."
+    },
+    {
+        question: "Which of these is used to style web pages?",
+        options: ["CSS", "SQL", "Python", "FTP"],
+        answer: "CSS",
+        explanation: "CSS controls the visual presentation of web pages."
+    },
+    {
+        question: "What does AI stand for?",
+        options: [
+            "Artificial Intelligence",
+            "Automated Internet",
+            "Advanced Interface",
+            "Applied Information"
+        ],
+        answer: "Artificial Intelligence",
+        explanation: "AI stands for Artificial Intelligence."
+    },
+    {
+        question: "Which sorting algorithm repeatedly compares adjacent elements?",
+        options: ["Bubble Sort", "Binary Search", "Merge Search", "Hashing"],
+        answer: "Bubble Sort",
+        explanation: "Bubble Sort repeatedly compares adjacent elements and swaps them when needed."
+    },
+    {
+        question: "Which of these is a cloud storage service?",
+        options: ["Google Drive", "Notepad", "Calculator", "Paint"],
+        answer: "Google Drive",
+        explanation: "Google Drive is a cloud-based file storage service."
+    },
+    {
+        question: "What is the purpose of an algorithm?",
+        options: [
+            "To provide steps to solve a problem",
+            "To increase computer weight",
+            "To decorate a webpage",
+            "To store electricity"
+        ],
+        answer: "To provide steps to solve a problem",
+        explanation: "An algorithm is a sequence of steps used to solve a problem."
+    }
+];
+
+const demoTF = [
+    {
+        question: "A computer's CPU is responsible for processing instructions.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "The CPU executes instructions and performs processing operations."
+    },
+    {
+        question: "HTML is primarily used to style web pages.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "HTML provides structure. CSS is primarily used for styling."
+    },
+    {
+        question: "Binary numbers use only two digits.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Binary uses 0 and 1."
+    },
+    {
+        question: "RAM normally retains all its data after power is switched off.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "RAM is volatile memory and normally loses its stored data when power is removed."
+    },
+    {
+        question: "Python is a programming language.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Python is a widely used programming language."
+    },
+    {
+        question: "A queue follows the LIFO principle.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "A queue follows FIFO. A stack follows LIFO."
+    },
+    {
+        question: "HTTPS helps secure communication between a browser and a website.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "HTTPS encrypts communication using TLS."
+    },
+    {
+        question: "CSS is used to define the structure of a database.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "CSS styles web pages and does not define database structure."
+    },
+    {
+        question: "A byte usually contains eight bits.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "One byte consists of eight bits."
+    },
+    {
+        question: "An algorithm is a sequence of steps for solving a problem.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Algorithms describe a logical sequence of steps."
+    },
+    {
+        question: "A database can be used to organize information.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Databases organize and manage structured information."
+    },
+    {
+        question: "A keyboard is an output device.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "A keyboard is an input device."
+    },
+    {
+        question: "The internet and the World Wide Web mean exactly the same thing.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "The Web is a service that operates over the internet."
+    },
+    {
+        question: "JavaScript can be used to add interactivity to web pages.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "JavaScript can handle events and update webpage content."
+    },
+    {
+        question: "A switch can connect devices in a local area network.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Network switches connect devices within a LAN."
+    },
+    {
+        question: "ROM is generally non-volatile memory.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "ROM retains its contents without continuous power."
+    },
+    {
+        question: "A browser is used to access websites.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "Web browsers retrieve and display web pages."
+    },
+    {
+        question: "An operating system manages computer hardware and software resources.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "An operating system manages hardware, applications, memory, and processes."
+    },
+    {
+        question: "A bit contains eight bytes.",
+        options: ["True", "False"],
+        answer: "False",
+        explanation: "A byte contains eight bits."
+    },
+    {
+        question: "Artificial Intelligence can be used for pattern recognition.",
+        options: ["True", "False"],
+        answer: "True",
+        explanation: "AI techniques are commonly used to identify patterns in data."
+    }
+];
+
+function generateDemoQuestions(topic, count, type) {
+    const bank = type === "TRUE_FALSE" ? demoTF : demoMCQ;
+
+    const shuffled = [...bank].sort(() => Math.random() - 0.5);
+
+    return shuffled
+        .slice(0, Math.min(count, bank.length))
+        .map(question => ({
+            ...question,
+            difficulty: currentQuizDifficulty
+        }));
+}
+
+/* -------------------- MODE SELECTOR -------------------- */
+
+function updateModeDescription() {
+    const mode = $("#generation-mode")?.value || "ai";
+    const note = $("#generation-mode-note");
+    const status = $("#engine-status-text");
+
+    if (note) {
+        note.textContent = mode === "demo"
+            ? "Demo Mode uses built-in sample questions. No AI server is needed."
+            : "Local AI uses your Ollama model running on your computer.";
     }
 
-    if (!Number.isInteger(count) || count < 1 || count > 20) {
-        showGenerationError("Choose between 1 and 20 questions.");
-        return;
+    if (status) {
+        status.textContent = mode === "demo"
+            ? "DEMO MODE AVAILABLE"
+            : "LOCAL AI SELECTED";
     }
+}
 
-    generationError.classList.add("hidden");
-    generateButton.disabled = true;
+$("#generation-mode")?.addEventListener(
+    "change",
+    updateModeDescription
+);
 
-    generateButtonText.textContent =
-        quizMode === "demo"
-            ? "Preparing demo quiz..."
-            : "Generating your quiz...";
+/* -------------------- AI GENERATION -------------------- */
+
+async function requestAIQuestions(settings) {
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        240000
+    );
 
     try {
-        if (quizMode === "demo" || IS_PUBLIC_DEMO) {
-            const demoQuiz = makeDemoQuiz(
+        const response = await fetch(`${API_URL}/generate-quiz`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                topic: settings.topic,
+                difficulty: settings.difficulty,
+                question_type: settings.questionType,
+                count: settings.count
+            }),
+            signal: controller.signal
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                data.error ||
+                data.message ||
+                `AI server error (${response.status}).`
+            );
+        }
+
+        if (!Array.isArray(data.questions) || !data.questions.length) {
+            throw new Error("The AI did not return any questions.");
+        }
+
+        return data.questions.map(normalizeQuestion);
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+/* -------------------- GENERATION UI -------------------- */
+
+function setGenerating(isGenerating) {
+    const button = $("#generate-button");
+    const buttonText = $("#generate-button-text");
+
+    if (button) {
+        button.disabled = isGenerating;
+    }
+
+    if (buttonText) {
+        buttonText.textContent = isGenerating
+            ? "Generating..."
+            : "Generate my quiz";
+    }
+}
+
+function showGenerationError(message) {
+    const errorBox = $("#generation-error");
+
+    if (!errorBox) return;
+
+    errorBox.textContent = message;
+    errorBox.classList.remove("hidden");
+}
+
+function hideGenerationError() {
+    const errorBox = $("#generation-error");
+
+    if (errorBox) {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
+    }
+}
+
+/* -------------------- MAIN GENERATION HANDLER -------------------- */
+
+async function handleQuizGeneration(event) {
+    event.preventDefault();
+
+    hideGenerationError();
+
+    const topic = $("#topic")?.value.trim();
+    const difficulty = $("#difficulty")?.value || "Medium";
+    const count = Number($("#count")?.value || 5);
+    const questionType = $("#question-type")?.value || "MCQ";
+    const selectedMode = $("#generation-mode")?.value || "ai";
+
+    if (!topic) {
+        showGenerationError("Please enter a quiz topic.");
+        return;
+    }
+
+    if (![5, 10, 15, 20].includes(count)) {
+        showGenerationError("Please select a valid question count.");
+        return;
+    }
+
+    if (!["MCQ", "TRUE_FALSE"].includes(questionType)) {
+        showGenerationError("Please select a valid question type.");
+        return;
+    }
+
+    lastQuizSettings = {
+        topic,
+        difficulty,
+        count,
+        questionType,
+        mode: selectedMode
+    };
+
+    setGenerating(true);
+
+    let questions = [];
+    let source = "AI";
+
+    const isPublicWebsite =
+        window.location.hostname.endsWith("github.io");
+
+    try {
+        if (selectedMode === "demo") {
+            questions = generateDemoQuestions(
                 topic,
-                difficulty,
                 count,
                 questionType
             );
 
-            currentQuiz = {
-                ...demoQuiz,
-                questions: demoQuiz.questions.map(normalizeQuestion)
-            };
-        } else {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    topic,
-                    difficulty,
-                    count,
-                    question_type: questionType
-                })
-            });
+            source = "Demo";
 
-            let data;
-
-            try {
-                data = await response.json();
-            } catch {
-                throw new Error(
-                    "The local AI server returned an invalid response."
-                );
-            }
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                    data.message ||
-                    "Unable to generate the quiz."
-                );
-            }
-
-            if (
-                !Array.isArray(data.questions) ||
-                data.questions.length === 0
-            ) {
-                throw new Error(
-                    "The AI returned no questions. Please try again."
-                );
-            }
-
-            currentQuiz = {
-                topic: data.topic || topic,
-                difficulty: data.difficulty || difficulty,
-                questionType,
-                mode: "local",
-                questions: data.questions.map(normalizeQuestion)
-            };
-        }
-
-        if (
-            !currentQuiz.questions.length ||
-            currentQuiz.questions.some(question =>
-                !question.question ||
-                !question.options.length ||
-                !question.answer
-            )
-        ) {
-            throw new Error(
-                "The quiz contains an invalid question. Please try again."
+        } else if (isPublicWebsite) {
+            questions = generateDemoQuestions(
+                topic,
+                count,
+                questionType
             );
+
+            source = "Demo";
+
+            showGenerationError(
+                "Local AI is only available on your computer. Demo questions are being used on GitHub Pages."
+            );
+
+        } else {
+            try {
+                questions = await requestAIQuestions(lastQuizSettings);
+                source = "AI";
+
+            } catch (error) {
+                console.warn("Local AI unavailable:", error);
+
+                questions = generateDemoQuestions(
+                    topic,
+                    count,
+                    questionType
+                );
+
+                source = "Demo";
+
+                showGenerationError(
+                    `Local AI unavailable: ${error.message} Demo questions are being used instead.`
+                );
+            }
         }
 
+        if (!questions.length) {
+            throw new Error("Unable to prepare quiz questions.");
+        }
+
+        currentQuestions = questions;
+        currentAnswers = new Array(questions.length).fill(null);
         currentQuestionIndex = 0;
+        currentQuizTopic = topic;
+        currentQuizDifficulty = difficulty;
+        currentQuestionType = questionType;
+        currentQuizSource = source;
+        quizStartTime = Date.now();
 
-        selectedAnswers = new Array(
-            currentQuiz.questions.length
-        ).fill(null);
-
-        showView("quiz");
         renderQuestion();
+        showView("quiz");
 
     } catch (error) {
-        console.error("Quiz generation error:", error);
+        console.error(error);
 
         showGenerationError(
-            error.message.includes("Failed to fetch")
-                ? "Cannot connect to your local AI server. Start Ollama and Flask, or switch to Demo mode."
-                : error.message
+            error.message || "Unable to generate the quiz. Please try again."
         );
 
     } finally {
-        generateButton.disabled = false;
-        generateButtonText.textContent = "Generate my quiz";
+        setGenerating(false);
     }
-});
-
-function showGenerationError(message) {
-    generationError.textContent = message;
-    generationError.classList.remove("hidden");
 }
 
-// RENDER QUESTION
+$("#quiz-form")?.addEventListener(
+    "submit",
+    handleQuizGeneration
+);
+
+/* -------------------- QUIZ SCREEN -------------------- */
 
 function renderQuestion() {
-    if (!currentQuiz) return;
+    const question = currentQuestions[currentQuestionIndex];
 
-    const questions = currentQuiz.questions;
-    const question = questions[currentQuestionIndex];
-    const total = questions.length;
+    if (!question) return;
 
-    const questionNumber = currentQuestionIndex + 1;
-    const progress = Math.round((questionNumber / total) * 100);
+    const total = currentQuestions.length;
+    const current = currentQuestionIndex + 1;
+    const percentage = Math.round((current / total) * 100);
 
-    quizTopicLabel.textContent = currentQuiz.topic.toUpperCase();
+    $("#quiz-topic-label").textContent = currentQuizTopic;
+    $("#question-counter").textContent =
+        `Question ${current} of ${total}`;
 
-    quizTopicLabel.title =
-        currentQuiz.mode === "demo"
-            ? "Built-in demo sample questions"
-            : "Generated by your local AI model";
+    $("#progress-percentage").textContent = `${percentage}%`;
+    $("#quiz-progress-fill").style.width = `${percentage}%`;
 
-    questionCounter.textContent =
-        `Question ${questionNumber} of ${total}`;
+    $("#question-number-badge").textContent =
+        `QUESTION ${String(current).padStart(2, "0")}`;
 
-    progressPercentage.textContent = `${progress}%`;
-    progressFill.style.width = `${progress}%`;
+    $("#question-difficulty").textContent =
+        (question.difficulty || currentQuizDifficulty).toUpperCase();
 
-    questionNumberBadge.textContent =
-        `QUESTION ${String(questionNumber).padStart(2, "0")}`;
+    $("#question-text").textContent = question.question;
 
-    questionDifficulty.textContent =
-        currentQuiz.difficulty.toUpperCase();
-
-    questionText.textContent = question.question;
-
-    optionsContainer.replaceChildren();
+    const optionsContainer = $("#options-container");
+    optionsContainer.innerHTML = "";
 
     question.options.forEach((option, index) => {
         const button = document.createElement("button");
@@ -1063,276 +704,379 @@ function renderQuestion() {
         button.type = "button";
         button.className = "option-button";
 
-        if (selectedAnswers[currentQuestionIndex] === index) {
+        if (
+            currentAnswers[currentQuestionIndex] !== null &&
+            normalizeAnswer(currentAnswers[currentQuestionIndex]) === normalizeAnswer(option)
+        ) {
             button.classList.add("selected");
         }
 
-        const letter = document.createElement("span");
-        letter.className = "option-letter";
-        letter.textContent = String.fromCharCode(65 + index);
+        const letter = String.fromCharCode(65 + index);
 
-        const text = document.createElement("span");
-        text.textContent = option;
-
-        button.append(letter, text);
+        button.innerHTML = `
+            <span class="option-letter">${letter}</span>
+            <span>${escapeHTML(option)}</span>
+        `;
 
         button.addEventListener("click", () => {
-            selectedAnswers[currentQuestionIndex] = index;
+            currentAnswers[currentQuestionIndex] = option;
             renderQuestion();
         });
 
         optionsContainer.appendChild(button);
     });
 
-    previousButton.disabled = currentQuestionIndex === 0;
+    $("#previous-button").disabled = currentQuestionIndex === 0;
 
-    const isLastQuestion =
-        currentQuestionIndex === total - 1;
+    const isLastQuestion = currentQuestionIndex === total - 1;
 
-    nextButton.classList.toggle("hidden", isLastQuestion);
-    submitQuizButton.classList.toggle("hidden", !isLastQuestion);
+    $("#next-button").classList.toggle("hidden", isLastQuestion);
+
+    $("#submit-quiz-button").classList.toggle(
+        "hidden",
+        !isLastQuestion
+    );
 }
 
-// QUESTION NAVIGATION
-
-previousButton.addEventListener("click", () => {
+$("#previous-button")?.addEventListener("click", () => {
     if (currentQuestionIndex > 0) {
         currentQuestionIndex--;
         renderQuestion();
     }
 });
 
-nextButton.addEventListener("click", () => {
-    if (
-        currentQuiz &&
-        currentQuestionIndex < currentQuiz.questions.length - 1
-    ) {
+$("#next-button")?.addEventListener("click", () => {
+    if (currentQuestionIndex < currentQuestions.length - 1) {
         currentQuestionIndex++;
         renderQuestion();
     }
 });
 
-submitQuizButton.addEventListener("click", () => {
-    if (!currentQuiz) return;
-
-    const unanswered = selectedAnswers.filter(
-        answer => answer === null
-    ).length;
-
-    if (unanswered > 0) {
-        const confirmed = window.confirm(
-            `You have ${unanswered} unanswered question(s). Finish the quiz anyway?`
-        );
-
-        if (!confirmed) return;
-    }
-
-    finishQuiz();
-});
-
-// FINISH QUIZ
-
-function normalizeAnswer(value) {
-    return String(value)
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, " ");
-}
+/* -------------------- FINISH QUIZ -------------------- */
 
 function finishQuiz() {
-    const questions = currentQuiz.questions;
-    let correct = 0;
+    const total = currentQuestions.length;
 
-    const review = questions.map((question, index) => {
-        const selectedIndex = selectedAnswers[index];
+    const correct = currentQuestions.filter((question, index) =>
+        normalizeAnswer(currentAnswers[index]) === normalizeAnswer(question.answer)
+    ).length;
 
-        const selectedAnswer =
-            selectedIndex === null
-                ? "Not answered"
-                : question.options[selectedIndex];
-
-        const isCorrect =
-            selectedIndex !== null &&
-            normalizeAnswer(selectedAnswer) ===
-            normalizeAnswer(question.answer);
-
-        if (isCorrect) correct++;
-
-        return {
-            question: question.question,
-            selectedAnswer,
-            correctAnswer: question.answer,
-            explanation: question.explanation,
-            isCorrect
-        };
-    });
-
-    const total = questions.length;
     const incorrect = total - correct;
-    const score = Math.round((correct / total) * 100);
+    const percentage = total
+        ? Math.round((correct / total) * 100)
+        : 0;
 
-    latestResult = {
-        topic: currentQuiz.topic,
-        difficulty: currentQuiz.difficulty,
-        mode: currentQuiz.mode,
+    const duration = quizStartTime
+        ? Math.max(0, Math.round((Date.now() - quizStartTime) / 1000))
+        : 0;
+
+    const result = {
+        id: Date.now(),
+        topic: currentQuizTopic,
+        difficulty: currentQuizDifficulty,
+        questionType: currentQuestionType,
+        source: currentQuizSource,
+        date: new Date().toISOString(),
         total,
         correct,
         incorrect,
-        score,
-        date: new Date().toISOString(),
-        review
+        percentage,
+        duration,
+        questions: currentQuestions.map((question, index) => ({
+            ...question,
+            userAnswer: currentAnswers[index]
+        }))
     };
 
-    const history = getHistory();
-
-    history.unshift({
-        topic: latestResult.topic,
-        difficulty: latestResult.difficulty,
-        mode: latestResult.mode,
-        total,
-        correct,
-        incorrect,
-        score,
-        date: latestResult.date
-    });
-
-    saveHistory(history.slice(0, 100));
-
-    renderResults();
+    saveQuizResult(result);
+    renderResults(result);
     showView("result");
 }
 
-// RESULTS SCREEN
+$("#submit-quiz-button")?.addEventListener(
+    "click",
+    finishQuiz
+);
 
-function renderResults() {
-    if (!latestResult) return;
-
-    const result = latestResult;
-
-    $("result-heading").textContent =
-        result.score >= 80
-            ? "Excellent work!"
-            : result.score >= 50
-                ? "Good effort!"
-                : "Keep practising!";
-
-    $("result-subheading").textContent =
-        result.mode === "demo"
-            ? "You completed a demo quiz using built-in sample questions."
-            : "Here's how you performed in your locally AI-generated quiz.";
-
-    $("result-topic").textContent = result.topic;
-    $("result-percentage").textContent = `${result.score}%`;
-    $("result-correct").textContent = result.correct;
-    $("result-incorrect").textContent = result.incorrect;
-    $("result-total").textContent = result.total;
-
-    const scoreCircle = $("score-circle");
-    const degrees = result.score * 3.6;
-
-    scoreCircle.style.background =
-        `conic-gradient(var(--primary) ${degrees}deg, #e8eee8 ${degrees}deg)`;
-
-    answerReview.replaceChildren();
-
-    result.review.forEach((item, index) => {
-        const card = document.createElement("article");
-        card.className = "review-card";
-
-        const heading = document.createElement("h3");
-        heading.textContent = `${index + 1}. ${item.question}`;
-
-        const answer = document.createElement("p");
-
-        answer.className = item.isCorrect
-            ? "review-answer"
-            : "review-answer incorrect";
-
-        const selectedLabel = document.createElement("strong");
-        selectedLabel.textContent = "Your answer: ";
-
-        answer.append(
-            selectedLabel,
-            document.createTextNode(item.selectedAnswer)
-        );
-
-        const correctAnswer = document.createElement("p");
-        correctAnswer.className = "review-answer";
-
-        const correctLabel = document.createElement("strong");
-        correctLabel.textContent = "Correct answer: ";
-
-        correctAnswer.append(
-            correctLabel,
-            document.createTextNode(item.correctAnswer)
-        );
-
-        const explanation = document.createElement("p");
-        explanation.className = "review-explanation";
-        explanation.textContent =
-            `Explanation: ${item.explanation}`;
-
-        card.append(
-            heading,
-            answer,
-            correctAnswer,
-            explanation
-        );
-
-        answerReview.appendChild(card);
-    });
-}
-
-// RETRY QUIZ
-
-$("retry-button").addEventListener("click", () => {
-    currentQuiz = null;
-    selectedAnswers = [];
-    currentQuestionIndex = 0;
-
-    showView("create");
-});
-
-// EXIT QUIZ
-
-$("exit-quiz-button").addEventListener("click", () => {
+$("#exit-quiz-button")?.addEventListener("click", () => {
     const confirmed = window.confirm(
         "Are you sure you want to exit this quiz? Your current answers will not be saved."
     );
 
-    if (!confirmed) return;
-
-    currentQuiz = null;
-    selectedAnswers = [];
-    currentQuestionIndex = 0;
-
-    showView("dashboard");
+    if (confirmed) {
+        showView("dashboard");
+    }
 });
 
-// CLEAR ACTIVITY HISTORY
+/* -------------------- RESULTS -------------------- */
 
-$("clear-history-button").addEventListener("click", () => {
-    const history = getHistory();
+function renderResults(result) {
+    $("#result-heading").textContent =
+        result.percentage >= 80 ? "Excellent Work!" :
+        result.percentage >= 60 ? "Good Job!" :
+        result.percentage >= 40 ? "Keep Practicing!" :
+        "Keep Learning!";
 
-    if (!history.length) {
-        alert("There is no quiz history to clear.");
+    const sourceLabel = result.source === "AI"
+        ? "Generated by Local AI (Ollama)"
+        : "Generated using Demo Mode";
+
+    $("#result-subheading").textContent =
+        `You completed your ${result.topic} quiz. ${sourceLabel}.`;
+
+    $("#score-circle").style.setProperty(
+        "--score",
+        `${result.percentage}%`
+    );
+
+    $("#result-percentage").textContent = `${result.percentage}%`;
+    $("#result-topic").textContent = result.topic;
+    $("#result-correct").textContent = result.correct;
+    $("#result-incorrect").textContent = result.incorrect;
+    $("#result-total").textContent = result.total;
+
+    const reviewContainer = $("#answer-review");
+    reviewContainer.innerHTML = "";
+
+    result.questions.forEach((question, index) => {
+        const isCorrect =
+            question.userAnswer !== null &&
+            normalizeAnswer(question.userAnswer) ===
+            normalizeAnswer(question.answer);
+
+        const card = document.createElement("div");
+
+        card.className = `review-card ${
+            isCorrect ? "correct-review" : "incorrect-review"
+        }`;
+
+        card.style.borderLeft = isCorrect
+            ? "5px solid #16a34a"
+            : "5px solid #dc2626";
+
+        card.style.paddingLeft = "16px";
+
+        const userAnswer = question.userAnswer === null
+            ? "Not answered"
+            : question.userAnswer;
+
+        const statusLabel = isCorrect
+            ? "✓ Correct"
+            : "✕ Incorrect";
+
+        const userAnswerColor = isCorrect
+            ? "#16a34a"
+            : "#dc2626";
+
+        card.innerHTML = `
+            <div style="
+                display:flex;
+                align-items:center;
+                justify-content:space-between;
+                gap:12px;
+                margin-bottom:12px;
+                flex-wrap:wrap;
+            ">
+                <h3>Q${index + 1}. ${escapeHTML(question.question)}</h3>
+
+                <span style="
+                    color:${userAnswerColor};
+                    font-weight:700;
+                    white-space:nowrap;
+                ">
+                    ${statusLabel}
+                </span>
+            </div>
+
+            <p class="review-answer" style="
+                color:${userAnswerColor};
+                font-weight:600;
+            ">
+                Your answer: ${escapeHTML(userAnswer)}
+            </p>
+
+            <p class="review-answer" style="
+                color:#16a34a;
+                font-weight:600;
+            ">
+                Correct answer: ${escapeHTML(question.answer)}
+            </p>
+
+            <p class="review-explanation">
+                ${escapeHTML(question.explanation)}
+            </p>
+        `;
+
+        reviewContainer.appendChild(card);
+    });
+}
+
+/* -------------------- RETRY QUIZ -------------------- */
+
+$("#retry-button")?.addEventListener("click", () => {
+    if (!lastQuizSettings) {
+        showView("create");
         return;
     }
 
+    $("#topic").value = lastQuizSettings.topic;
+    $("#difficulty").value = lastQuizSettings.difficulty;
+    $("#count").value = String(lastQuizSettings.count);
+    $("#question-type").value = lastQuizSettings.questionType;
+
+    if ($("#generation-mode")) {
+        $("#generation-mode").value = lastQuizSettings.mode || "ai";
+    }
+
+    updateModeDescription();
+
+    showView("create");
+    $("#quiz-form").requestSubmit();
+});
+
+/* -------------------- HISTORY DISPLAY -------------------- */
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Unknown date";
+    }
+
+    return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function createHistoryItem(result) {
+    const item = document.createElement("div");
+    item.className = "history-item";
+
+    const sourceLabel = result.source === "AI"
+        ? "Local AI"
+        : "Demo";
+
+    item.innerHTML = `
+        <div>
+            <h3>${escapeHTML(result.topic)}</h3>
+            <p>${formatDate(result.date)} · ${Number(result.total) || 0} questions · ${sourceLabel}</p>
+        </div>
+
+        <div class="history-score">
+            <strong>${Number(result.percentage) || 0}%</strong>
+            <span>${Number(result.correct) || 0}/${Number(result.total) || 0} correct</span>
+        </div>
+    `;
+
+    return item;
+}
+
+function renderHistory(container, history) {
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!history.length) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <p>No quiz history yet.</p>
+                <p>Create your first quiz to see your progress here.</p>
+            </div>
+        `;
+        return;
+    }
+
+    history.forEach(result => {
+        container.appendChild(createHistoryItem(result));
+    });
+}
+
+/* -------------------- STATISTICS -------------------- */
+
+function calculateStatistics(history) {
+    const totalQuizzes = history.length;
+
+    const totalCorrect = history.reduce(
+        (sum, result) => sum + (Number(result.correct) || 0),
+        0
+    );
+
+    const averageScore = totalQuizzes
+        ? Math.round(
+            history.reduce(
+                (sum, result) => sum + (Number(result.percentage) || 0),
+                0
+            ) / totalQuizzes
+        )
+        : 0;
+
+    return {
+        totalQuizzes,
+        totalCorrect,
+        averageScore
+    };
+}
+
+function updateDashboard() {
+    const history = getHistory();
+    const stats = calculateStatistics(history);
+
+    $("#total-quizzes").textContent = stats.totalQuizzes;
+    $("#average-score").textContent = `${stats.averageScore}%`;
+    $("#total-correct").textContent = stats.totalCorrect;
+
+    renderHistory(
+        $("#dashboard-history"),
+        history.slice(0, 5)
+    );
+}
+
+function updateActivity() {
+    const history = getHistory();
+    const stats = calculateStatistics(history);
+
+    $("#activity-total").textContent = stats.totalQuizzes;
+    $("#activity-average").textContent = `${stats.averageScore}%`;
+    $("#activity-correct").textContent = stats.totalCorrect;
+
+    renderHistory($("#activity-history"), history);
+}
+
+/* -------------------- CLEAR HISTORY -------------------- */
+
+$("#clear-history-button")?.addEventListener("click", () => {
+    const history = getHistory();
+
+    if (!history.length) return;
+
     const confirmed = window.confirm(
-        "Are you sure you want to clear all your quiz history?"
+        "Are you sure you want to clear all quiz history?"
     );
 
     if (!confirmed) return;
 
     saveHistory([]);
-    renderActivity();
-    renderDashboard();
+    updateActivity();
+    updateDashboard();
 });
 
-// INITIALIZE
+/* -------------------- INITIALIZATION -------------------- */
 
-injectInterfaceEnhancements();
-setupModeSelector();
-renderDashboard();
-showView("dashboard");
+function initializeQuizly() {
+    updateDashboard();
+    updateModeDescription();
+
+    console.log("Quizly initialized successfully.");
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeQuizly,
+        { once: true }
+    );
+} else {
+    initializeQuizly();
+}
