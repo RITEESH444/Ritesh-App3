@@ -1,26 +1,52 @@
 # Quizly — AI Quiz Generator
 
-Quizly is an AI-powered quiz generation web application that helps students create and practice quizzes on different topics. It uses a locally running AI model through Ollama to generate questions, answers, and explanations.
+Quizly is an AI-powered quiz generation web application designed to help students learn and practice different subjects. It supports custom quiz topics, multiple question formats, interactive quizzes, performance tracking, and AI-generated questions using a locally running Ollama model.
 
 ## Live Demo
 
 **[Open Quizly](https://riteesh444.github.io/Ritesh-App3/)**
 
-> The live website hosts the frontend. AI quiz generation currently requires the local Flask backend and Ollama running on your computer.
+The public website provides an interactive Demo Mode with built-in sample questions. Local AI generation requires the Flask backend and Ollama running on your computer.
 
 ## Features
 
-- Generate quizzes from custom topics.
+### Quiz Generation
+- Generate quizzes on different topics.
 - Choose difficulty: Easy, Medium, or Hard.
-- Select the number of questions (1–20).
+- Select between 1 and 20 questions.
 - Choose Multiple Choice Questions (MCQ) or True/False.
+- Switch between Local AI and Demo Mode.
+- Built-in sample question banks for Demo Mode.
+
+### Interactive Quiz Experience
 - Answer questions one at a time.
 - Navigate between previous and next questions.
-- View results, scores, and explanations.
+- Preserve selected answers while navigating.
 - Retry quizzes.
-- Track quiz history and performance statistics.
-- Save activity in browser Local Storage.
-- Responsive interface for desktop and mobile.
+
+### Results and Performance
+- View final scores and performance statistics.
+- Review every question and its explanation.
+- Green indicators for correct answers.
+- Red indicators for incorrect answers.
+- Display the correct answer for each question.
+
+### AI Features
+- Local AI question generation using Ollama.
+- Second-pass AI answer and explanation verification.
+- Structured question validation before displaying generated quizzes.
+
+*AI verification helps reduce incorrect answers but cannot guarantee perfect factual accuracy.*
+
+### History and Storage
+- Save completed quiz activity in browser Local Storage.
+- View quiz history and performance statistics.
+- Clear quiz history when needed.
+
+### Interface
+- Clean and responsive user interface.
+- Desktop and mobile support.
+- Easy navigation between application sections.
 
 ## Technologies Used
 
@@ -34,10 +60,10 @@ Quizly is an AI-powered quiz generation web application that helps students crea
 - Python
 - Flask
 - Flask-CORS
-- Ollama API
 
-**AI Model**
-- Qwen 3 (1.7B)
+**AI**
+- Ollama
+- Qwen3 (1.7B)
 
 **Deployment**
 - GitHub
@@ -72,7 +98,7 @@ Ritesh-App3/
 - Python
 - Git
 - Ollama
-- Qwen 3 (1.7B) model
+- Qwen3 (1.7B) model
 
 ### 1. Clone the repository
 
@@ -81,17 +107,22 @@ git clone https://github.com/RITEESH444/Ritesh-App3.git
 cd Ritesh-App3
 ```
 
-### 2. Install Python dependencies
+### 2. Create a virtual environment
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```powershell
 py -m pip install -r backend/requirements.txt
 ```
 
-### 3. Set up Ollama
+### 4. Install and configure Ollama
 
-Install Ollama from its official website:
+Download Ollama from its official website:
 
 https://ollama.com/
 
@@ -101,25 +132,25 @@ Download the required model:
 ollama pull qwen3:1.7b
 ```
 
-Keep Ollama running while using AI quiz generation.
+Keep Ollama running while using Local AI mode.
 
-### 4. Start the Flask backend
+### 5. Start the Flask backend
 
-From the project root, run:
+From the project root:
 
 ```powershell
 py .\backend\app.py
 ```
 
-The backend runs at:
+The backend will run at:
 
 ```text
 http://127.0.0.1:5000
 ```
 
-### 5. Open the frontend
+### 6. Open the frontend
 
-Open the `frontend` folder in VS Code and launch `index.html` using the Live Server extension.
+Open `frontend/index.html` using the VS Code Live Server extension.
 
 The local frontend will typically be available at:
 
@@ -127,26 +158,34 @@ The local frontend will typically be available at:
 http://127.0.0.1:5500/frontend/index.html
 ```
 
-Keep Ollama and Flask running while generating quizzes.
+Keep both Ollama and Flask running when generating AI quizzes.
+
+## Generation Modes
+
+| Mode | Description |
+|---|---|
+| Public Demo | Uses built-in sample questions on the GitHub Pages website. |
+| Demo Mode | Uses built-in sample questions without requiring the AI backend. |
+| Local AI | Generates questions using the local Ollama model through Flask. |
+
+**Note:** GitHub Pages hosts only the frontend. It does not host the Flask backend or Ollama model. Consequently, live AI generation is available through the local setup.
 
 ## Deployment
 
-The frontend is deployed using GitHub Pages and GitHub Actions.
+Quizly's frontend is deployed through GitHub Pages using GitHub Actions.
 
-**Repository:**  
+**GitHub Repository:**  
 https://github.com/RITEESH444/Ritesh-App3
 
 **Live Website:**  
 https://riteesh444.github.io/Ritesh-App3/
 
-The Flask backend and Ollama model are not hosted on GitHub Pages. Therefore, AI generation is available through the local setup rather than the public website.
-
 ## Future Improvements
 
 - Publicly accessible AI quiz generation.
-- Improved AI answer accuracy and validation.
+- Improved AI accuracy and independent answer validation.
 - Additional question formats.
-- Enhanced quiz analytics and progress tracking.
+- Enhanced analytics and learning progress tracking.
 
 ## Author
 
@@ -158,4 +197,4 @@ GitHub: https://github.com/RITEESH444
 
 ---
 
-*Built as Project 03 of the Ritesh App portfolio.*
+*Quizly is Project 03 of the Ritesh App portfolio.*
